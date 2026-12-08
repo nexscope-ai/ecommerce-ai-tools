@@ -65,7 +65,7 @@ Nexscope documents two Mercado Libre APIs. The table maps the common research qu
 | Is my supplier's product already listed? | `image_search_products` | `image_url` |
 | What do buyers complain about? | `review_search` | `sku_id` |
 
-A second API, [Mercado Product Selection](https://www.nexscope.ai/api-docs/mercado-product-selection?view=api&co-from=learn) (`nexscope_mercado_product_selection`), wraps 24 operations including keyword monthly search, keyword reverse lookup, seller search, new-item trends, price trends and top brands. Use it when you need keyword demand or brand concentration that the snapshot search does not show. The pages listed both at roughly 10–25 credits per call on November 9, 2026; check the [pricing page](https://www.nexscope.ai/pricing?co-from=learn) for current plans.
+A second API, [Mercado Product Selection](https://www.nexscope.ai/api-docs/mercado-product-selection?view=api&co-from=learn) (`nexscope_mercado_product_selection`), wraps 23 operations including keyword monthly search, keyword reverse lookup, seller search, new-item trends, price trends and top brands. Use it when you need keyword demand or brand concentration that the snapshot search does not show. The pages listed both at roughly 10–25 credits per call on November 9, 2026; check the [pricing page](https://www.nexscope.ai/pricing?co-from=learn) for current plans.
 
 ## How do you run the research step by step?
 
