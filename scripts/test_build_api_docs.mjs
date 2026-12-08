@@ -252,6 +252,28 @@ test('refresh updates official copy for an existing slug and retains cached text
   assert.equal(unchanged.generatedAt,now);
 });
 
+test('refresh verifies TEST-host catalog records against the exact published production contract',()=>{
+  const slug='data-amazon-suggestions';
+  const skill={...entry,slug,apiReady:true,endpoint:'https://api-test.nexscope.ai/amazon/suggestions'};
+  const payload={source:'server',categories:[{slug:entry.categorySlug,name:'Amazon'}],skills:[skill]};
+  const sitemap=`<urlset><url><loc>https://www.nexscope.ai/api-docs/${slug}</loc></url></urlset>`;
+  const production={slug,apiReady:true,endpoint:'https://api.nexscope.ai/amazon/suggestions'};
+  const project=(source,definitions)=>projectFeed(source,sitemap,snapshot,undefined,membership(slug),definitions);
+  const definitions={code:0,data:{skills:[production]}};
+  assert.equal(project(payload,definitions).entries[0].path,'/amazon/suggestions');
+  assert.throws(()=>project(payload),/Invalid official API endpoint/);
+  for(const candidate of [
+    {...production,apiReady:false},
+    {...production,endpoint:'https://api.nexscope.ai/amazon/other'},
+    {...production,endpoint:'https://api.nexscope.ai/amazon/suggestions?source=other'},
+    {...production,endpoint:skill.endpoint},
+  ]) {
+    assert.throws(()=>project(payload,{code:0,data:{skills:[candidate]}}),/Invalid official API endpoint/);
+  }
+  assert.throws(()=>project({...payload,skills:[{...skill,endpoint:skill.endpoint+'?source=test'}]},definitions),/Invalid official API endpoint/);
+  assert.throws(()=>project({...payload,skills:[{...skill,endpoint:'https://example.com/amazon/suggestions'}]},definitions),/Invalid official API endpoint/);
+});
+
 test('generated SEO metadata and structured data describe visible category content and official API links',async()=>{
   const dir=await mkdtemp(join(tmpdir(),'data-seo-'));
   await buildRoot(snapshot,dir,{schemaVersion:1,period:'all-time',updatedAt:'2026-10-29T00:00:00Z',apis:{},categories:{}});

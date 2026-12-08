@@ -8,10 +8,14 @@ import {supplementAnnouncedData} from './announced-data-apis.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 export const FEED='https://www.nexscope.ai/api/skill-api/catalog';
 export const SITEMAP='https://www.nexscope.ai/sitemap.xml';
+const API_ORIGIN='https://api.nexscope.ai';
+const TEST_API_ORIGIN='https://api-test.nexscope.ai';
+const API_DEFINITIONS=API_ORIGIN+'/api/skill-api/v1/api-docs';
 const slugPattern=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const clean=value=>String(value??'').replace(/[^.!?\n]*\bMCP\b[^.!?\n]*[.!?]?/gi,'').trim();
+const cleanEndpoint=endpoint=>!endpoint.username&&!endpoint.password&&!endpoint.search&&!endpoint.hash;
 
-export function projectFeed(payload, sitemap, previous, now=new Date().toISOString(), membership) {
+export function projectFeed(payload, sitemap, previous, now=new Date().toISOString(), membership, definitions) {
   if (payload?.code != null && payload.code !== 0) throw new Error('Public API feed rejected the request');
   const data=payload.data??payload;
   if (data.source !== 'server') throw new Error('Official catalog is not backed by current server data');
@@ -26,6 +30,7 @@ export function projectFeed(payload, sitemap, previous, now=new Date().toISOStri
   const sourceSlugs=new Set();
   const liveSlugs=new Set(data.skills.map(item=>item.slug));
   const skills=[...data.skills,...(membership.skills??[]).filter(item=>eligible.has(item.slug)&&!liveSlugs.has(item.slug))];
+  const productionSkills=definitions?.code===0&&Array.isArray(definitions.data?.skills) ? definitions.data.skills : [];
   for (const skill of skills) {
     if (sourceSlugs.has(skill.slug)) throw new Error(`Duplicate API source slug: ${skill.slug}`);
     sourceSlugs.add(skill.slug);
@@ -36,8 +41,17 @@ export function projectFeed(payload, sitemap, previous, now=new Date().toISOStri
     const category=categories.get(skill.categorySlug)||(prior?{name:prior.group,description:prior.categoryDescription}:null);
     if (!category) throw new Error(`Missing public API category: ${skill.categorySlug}`);
     if (typeof skill.endpoint !== 'string'||!skill.endpoint.trim()) throw new Error(`Missing public API contract: ${slug}`);
-    const endpoint=new URL(skill.endpoint,'https://api.nexscope.ai');
-    if (endpoint.origin !== 'https://api.nexscope.ai'||endpoint.username||endpoint.password||endpoint.search||endpoint.hash) throw new Error(`Invalid official API endpoint: ${slug}`);
+    let endpoint=new URL(skill.endpoint,API_ORIGIN);
+    if (endpoint.origin===TEST_API_ORIGIN&&cleanEndpoint(endpoint)) {
+      // The website feed sometimes returns a TEST host. Require the same ready
+      // slug and path in the independent production definitions before publishing.
+      const expected=API_ORIGIN+endpoint.pathname;
+      const matches=productionSkills.filter(item=>item.slug===slug);
+      if (matches.length===1&&matches[0].apiReady===true&&matches[0].endpoint===expected) {
+        endpoint=new URL(expected);
+      }
+    }
+    if (endpoint.origin!==API_ORIGIN||!cleanEndpoint(endpoint)) throw new Error(`Invalid official API endpoint: ${slug}`);
     // Official copy can change without a new slug. Prefer the current publication;
     // cached copy is only a fallback when the source omits usable text.
     const entry={slug,collection:'ecommerce',name:clean(skill.name)||prior?.name,description:clean(skill.description)||clean(skill.summary)||prior?.description||clean(skill.name),
@@ -79,7 +93,10 @@ export async function refreshSnapshot(directory=root, { allowCached=false }={}) 
   const [feed,sitemap]=sources;
   const payload=JSON.parse(feed);
   const membership=projectDirectoryMembership(payload);
-  const current=projectFeed(payload,sitemap,previous,new Date().toISOString(),membership);
+  const hasTestEndpoints=membership.skills.some(skill=>skill.apiReady!==false
+    &&typeof skill.endpoint==='string'&&skill.endpoint.startsWith(TEST_API_ORIGIN+'/'));
+  const definitions=hasTestEndpoints?JSON.parse(await publicText(API_DEFINITIONS)):undefined;
+  const current=projectFeed(payload,sitemap,previous,new Date().toISOString(),membership,definitions);
   const snapshot=supplementAnnouncedData(current,(payload.data??payload).withdrawnSlugs??[]);
   if (JSON.stringify(snapshot.entries)===JSON.stringify(previous.entries)) snapshot.generatedAt=previous.generatedAt;
   // Validate the safe public projection before changing the snapshot or generated output.
