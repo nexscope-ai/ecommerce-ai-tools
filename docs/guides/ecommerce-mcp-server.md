@@ -30,7 +30,7 @@ faq:
   - question: What is the Nexscope ecommerce MCP server?
     answer: "It is a remote Model Context Protocol server that exposes published Nexscope ecommerce, marketplace, search, creative, advertising, and intellectual-property capabilities as tools that compatible AI clients can discover and call."
   - question: What is the Nexscope MCP server URL?
-    answer: "The recommended external endpoint is https://api.nexscope.ai/api/skill-api/v2/mcp. Configure it as a remote Streamable HTTP server in a compatible MCP client."
+    answer: "The recommended external endpoint is https://api.nexscope.ai/mcp. Configure it as a remote Streamable HTTP server in a compatible MCP client."
   - question: How do I authenticate with the Nexscope MCP server?
     answer: "OAuth 2.1 Authorization Code with PKCE is recommended for the v2 endpoint and uses the mcp:tools scope. Bearer API keys remain available for compatibility. Never place a token in a prompt, public frontend, screenshot, or repository."
   - question: What ecommerce MCP tools does Nexscope provide?
@@ -47,7 +47,7 @@ faq:
 
 **By Nexscope Team · Published September 18, 2026 · Updated October 6, 2026**
 
-**The Nexscope ecommerce MCP server lets a compatible AI agent discover and call published marketplace, keyword, SEO, creative, advertising, and patent tools through one remote MCP endpoint.** New integrations should use the v2 Streamable HTTP endpoint at `https://api.nexscope.ai/api/skill-api/v2/mcp`, authorize with OAuth 2.1 Authorization Code with PKCE when the client supports it, and request the `mcp:tools` scope.
+**The Nexscope ecommerce MCP server lets a compatible AI agent discover and call published marketplace, keyword, SEO, creative, advertising, and patent tools through one remote MCP endpoint.** New integrations should use the v2 Streamable HTTP endpoint at `https://api.nexscope.ai/mcp`, authorize with OAuth 2.1 Authorization Code with PKCE when the client supports it, and request the `mcp:tools` scope.
 
 > **Current implementation snapshot — September 29, 2026:** the live Nexscope MCP directory lists **318 tools across 28 categories**. The server builds its MCP tool list from the published API catalog, so the exact count, schemas, access requirements, and credit behavior can change. Use `tools/list` and the [live MCP tool map](https://www.nexscope.ai/mcp-map?co-from=learn) as the source of truth.
 
@@ -75,7 +75,7 @@ MCP is the agent-facing protocol layer; it does not replace the underlying API o
 | --- | --- | --- |
 | AI host | Runs the conversation, obtains user approval, and chooses when to use a tool | A desktop or web agent with remote MCP support |
 | MCP client | Negotiates the protocol and sends `tools/list` or `tools/call` | The connector inside the AI host |
-| Nexscope MCP server | Authenticates the user, publishes tool schemas, validates calls, and returns results | `https://api.nexscope.ai/api/skill-api/v2/mcp` |
+| Nexscope MCP server | Authenticates the user, publishes tool schemas, validates calls, and returns results | `https://api.nexscope.ai/mcp` |
 | Skill API | Executes the documented marketplace, search, creative, advertising, or IP capability | Amazon product search or Google Trends research |
 | Upstream source | Supplies the underlying observed or estimated data | The source named in the selected tool's documentation |
 
@@ -112,7 +112,7 @@ Nexscope currently has a recommended standard endpoint and a legacy compatibilit
 
 | | MCP v2 — recommended | MCP v1 — legacy compatibility |
 | --- | --- | --- |
-| Endpoint | `https://api.nexscope.ai/api/skill-api/v2/mcp` | `GET/POST https://api.nexscope.ai/api/skill-api/v1/mcp` |
+| Endpoint | `https://api.nexscope.ai/mcp` | `GET/POST https://api.nexscope.ai/api/skill-api/v1/mcp` |
 | Transport | Streamable HTTP with JSON responses and SSE support | Direct JSON-RPC over the legacy endpoint |
 | Public protocol guidance | MCP `2025-11-25` | Compatibility implementation based on `2024-11-05` |
 | Authentication | OAuth 2.1 with PKCE recommended; bearer API key supported for compatibility | Bearer API key |
@@ -130,7 +130,7 @@ The [MCP Streamable HTTP specification](https://modelcontextprotocol.io/specific
 In a compatible MCP client, choose **Streamable HTTP** and enter:
 
 ```text
-https://api.nexscope.ai/api/skill-api/v2/mcp
+https://api.nexscope.ai/mcp
 ```
 
 Use the external API endpoint above. The browser-based Nexscope tester uses a separate same-origin route internally and that route should not be copied into an external client.
